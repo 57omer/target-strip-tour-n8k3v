@@ -1,0 +1,584 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow">
+<title>סיור נכסי TARGET</title>
+<meta name="claude:search" content="A full-screen interactive video tour of five commercial buildings, TARGET 1 to TARGET 5. A looping aerial view stays on one building until the viewer picks another from the bar at the bottom or presses the side arrows, and the camera then flies there. Pointing at a building lights it up, and pressing it opens a full-screen page about the building with renderings, its tenants and ways to get in touch. On TARGET 1 and TARGET 5 a press shows the planned added floors in place. Hebrew, right to left, navy and white. Also: property tour, building showcase, real estate viewer.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0a1b36">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Heebo:wght@300;400;500;700&display=swap">
+<style>
+:root{color-scheme:dark;--navy:#0a1b36;--blue:#1f5299;--ink:#fff;--ease:cubic-bezier(.25,.6,.25,1);
+ --t:env(safe-area-inset-top,0px);--r:env(safe-area-inset-right,0px);--b:env(safe-area-inset-bottom,0px);--l:env(safe-area-inset-left,0px)}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--navy);color:var(--ink);font:500 16px/1.4 Heebo,Arial,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent}
+#tour{position:relative;height:100%;overflow:hidden;touch-action:pan-y;outline:0}
+#view,#stage{position:absolute;inset:0}#stage{overflow:hidden;isolation:isolate;background:var(--navy)}
+#stage img,#stage video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 15%;pointer-events:none}
+#halo{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+#halo img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 15%;opacity:0;transition:opacity .26s ease-out}
+#halo img.on{opacity:1;transition-duration:.18s}
+#halo.cut img{transition-duration:.09s}
+#stage video{opacity:0}#poster{z-index:-1000000!important}
+/* the same loop with the planned floors, exactly over the running one */
+#plus{position:absolute;inset:0;overflow:hidden;isolation:isolate;pointer-events:none;opacity:0;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat}
+#plus video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 15%}
+#floors{position:absolute;opacity:0;pointer-events:none}
+#hint{position:absolute;margin:0;white-space:nowrap;transform:translate(-50%,-50%);pointer-events:none;font-weight:400;font-size:clamp(13px,1.25vw,18px);letter-spacing:.01em;text-shadow:0 0 3px #0a1b36,0 0 14px #0a1b36;opacity:0;transition:opacity .26s ease-out}
+#hint.on{opacity:1}
+/* low over the road, beside the building: left at TARGET 1, right at TARGET 5, so that no sign and no entrance is covered */
+#note{position:absolute;z-index:1;left:calc(32px + var(--l));bottom:calc(88px + var(--b));display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:32px;align-items:center;width:max-content;max-width:calc(100% - 40px);padding:12px 22px 13px;background:#fff;color:var(--navy);border-radius:3px;box-shadow:0 14px 44px #0a1b3640;opacity:0;visibility:hidden;transform:translateY(8px);transition:opacity .2s ease-in,transform .2s ease-in,visibility 0s .2s}
+#note.on{opacity:1;visibility:visible;transform:none;transition:opacity .26s ease-out,transform .4s var(--ease),visibility 0s}
+#note::before{content:"";position:absolute;top:0;right:0;left:0;height:2px;background:var(--blue);transform-origin:100% 50%}
+#note.wait::before{animation:load 1.5s var(--ease) infinite}
+@keyframes load{from{transform:scaleX(0)}70%,to{transform:scaleX(1)}}
+#note h2{margin:0;font-size:20px;line-height:1.25;font-weight:700}
+#note[data-at="5"]{left:auto;right:calc(32px + var(--r))}
+#note p{margin:2px 0 0;font-size:16px;line-height:1.5;font-weight:400;color:#33435e;text-wrap:pretty}
+#note div{grid-area:1/2/3/3;display:flex;justify-content:space-between;gap:24px}
+#note button{min-height:44px;font-size:16px;font-weight:500;color:var(--blue)}#note #back{font-weight:400;color:#4a5a74}
+#note :focus-visible{outline-color:var(--blue)}
+#shade{position:absolute;inset:0;pointer-events:none;background:linear-gradient(#0a1b36b3,#0a1b3600 17%),linear-gradient(#0a1b3600 70%,#0a1b36d9)}
+#logo{position:absolute;top:calc(24px + var(--t));left:calc(32px + var(--l));width:clamp(150px,17vw,216px);height:auto}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;-webkit-user-select:none;user-select:none;touch-action:manipulation}
+:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.arrow{position:absolute;top:50%;width:56px;height:56px;margin-top:-28px;border-radius:50%;background:#0a1b369e;display:grid;place-items:center;transition:background .2s,opacity .2s,transform .16s}
+.arrow svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.arrow:active{transform:scale(.95)}
+.arrow:disabled{opacity:0;pointer-events:none}
+#prev{right:calc(28px + var(--r))}#next{left:calc(28px + var(--l))}
+nav{position:absolute;bottom:calc(20px + var(--b));left:calc(32px + var(--l));right:calc(32px + var(--r));max-width:1080px;margin-inline:auto}
+#stops{position:relative;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));margin:0;padding:0;list-style:none}
+#stops::before,#mark{content:"";position:absolute;top:0;height:3px;border-radius:2px}
+#stops::before{left:0;right:0;background:#ffffff59}
+#mark{right:0;width:20%;background:#fff;transition:transform var(--d,1.3s) var(--ease)}
+#stops button{width:100%;min-height:52px;padding-top:6px;font-size:18px;letter-spacing:.01em;white-space:nowrap;opacity:.78;transition:opacity .2s;text-shadow:0 1px 8px #0a1b3699}
+#stops button[aria-current]{opacity:1;font-weight:700}
+#stops i{display:flex;align-items:center;justify-content:center;gap:5px;height:20px;font:400 14px/20px Heebo,Arial,sans-serif;opacity:0;transition:opacity .3s}
+#stops i svg{width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transition:transform .2s}
+#stops [aria-current] i{opacity:.9;transition-delay:.35s}
+#play{position:absolute;inset:0;display:grid;place-items:center;font-size:18px}
+#play span{padding:14px 28px;border-radius:999px;background:#0a1b36d9}
+#tour.over{cursor:pointer}
+/* ---- the property page */
+dialog{border:0;padding:0;margin:0;max-width:none;max-height:none;color:#14233d;color-scheme:light}
+#page{position:fixed;inset:0;width:100%;height:100%;background:#fff;overflow:hidden auto;overscroll-behavior:contain;transition:opacity .22s ease-in}
+#page[open]{animation:come .45s ease-out}#page.go{opacity:0}
+@keyframes come{from{opacity:0}}
+@keyframes near{from{transform:scale(1.045)}}
+#page::backdrop{background:none}
+.shut{display:grid;place-items:center;width:48px;height:48px;border-radius:50%;background:#0a1b3680;color:#fff;transition:background .2s}
+.shut svg{width:22px;height:22px;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;fill:none}
+#page .bar{position:sticky;top:0;height:0;z-index:2}
+#page .bar .shut{position:absolute;top:calc(22px + var(--t));left:calc(max(5vw,16px) + var(--l))}
+#page :focus-visible{outline-color:var(--blue)}#page .shut:focus-visible,#cover :focus-visible,#end :focus-visible{outline-color:#fff}
+#page h2:focus{outline:0}
+#page p{margin:0;text-wrap:pretty}
+#page h3{margin:0;font-weight:500;font-size:20px;line-height:1.3}
+#cover{position:relative;height:66vh;height:66dvh;min-height:340px;overflow:hidden;background:var(--navy);color:#fff}
+#cover button,#cover img{position:absolute;inset:0;width:100%;height:100%}
+#cover img{object-fit:cover;animation:near 1.6s cubic-bezier(.2,.7,.2,1)}
+#cover::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(#0a1b3600 42%,#0a1b36e6)}
+#title{position:absolute;z-index:1;bottom:calc(clamp(32px,7vh,76px) + var(--b));right:calc(max(5vw,20px) + var(--r));left:calc(max(5vw,20px) + var(--l));pointer-events:none}
+#page h2{margin:0;font-size:clamp(44px,6.4vw,92px);line-height:1;font-weight:700}
+#title p{margin-top:14px;font-size:clamp(21px,2.3vw,34px);line-height:1.3;font-weight:300}
+.in{max-width:1240px;margin-inline:auto;padding-inline:calc(max(5vw,20px) + var(--l)) calc(max(5vw,20px) + var(--r))}
+#page h3{color:var(--blue)}#end h3{color:#fff}
+#core{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,8fr);gap:clamp(36px,6vw,96px);padding-block:clamp(44px,5.5vw,84px)}
+#core strong{display:block;margin-top:10px;font-size:clamp(60px,8vw,118px);line-height:1;font-weight:700;letter-spacing:-.02em}
+#core p{margin-top:12px;color:#4a5a74;font-size:17px;line-height:1.5}
+#core .none{color:inherit;font-size:clamp(22px,2.2vw,31px);font-weight:300;max-width:22em}
+#core ul{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(20px,2.4vw,34px) clamp(24px,3vw,48px);margin:16px 0 0;padding:0;list-style:none}
+#core bdi{display:block;text-align:right;font-size:clamp(24px,2.5vw,36px);line-height:1.2;font-weight:500}
+#core li span{display:block;margin-top:4px;color:#4a5a74;font-size:17px}
+#tech{padding-bottom:clamp(48px,6vw,92px)}
+#tech dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 clamp(36px,6vw,96px);margin:14px 0 0}
+#tech dl div{display:grid;grid-template-columns:8.5em minmax(0,1fr);gap:16px;align-items:baseline;padding:16px 0;border-top:1px solid #d5dce6}
+#tech dt{color:#4a5a74;font-size:17px}
+#tech dd{margin:0;font-size:20px;line-height:1.4;font-weight:500;text-wrap:pretty}
+#tech>p{margin-top:14px;color:#4a5a74;font-size:15px}
+#tech .floors{display:flex;align-items:center;gap:8px;min-height:44px;margin-top:10px;font-size:17px;font-weight:500;color:var(--blue);text-align:right}
+#tech .floors svg{flex:none;width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;transition:transform .2s}
+.shot{display:block;width:100%;overflow:hidden;background:#e4e9f0}
+.shot img{display:block;width:100%;height:100%;object-fit:cover}
+#wide{height:min(78vh,56vw)}
+#side{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:clamp(32px,6vw,96px);align-items:center;padding-block:clamp(48px,8vw,116px)}
+#side .shot{aspect-ratio:4/3}
+#side ul{display:grid;gap:clamp(20px,2.2vw,32px);margin:18px 0 0;padding:0;list-style:none}
+#side h4{margin:0;font-size:clamp(22px,2vw,28px);line-height:1.25;font-weight:700}
+#side li p{margin-top:6px;font-size:19px;line-height:1.5;font-weight:400;color:#33435e}
+#end{background:var(--navy);color:#fff}
+#end .in{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:40px clamp(32px,6vw,96px);align-items:end;padding-block:clamp(48px,7vw,96px) calc(clamp(32px,4vw,56px) + var(--b))}
+#end h3{font-size:clamp(28px,3.4vw,46px);line-height:1.15;font-weight:700}
+#end h3+p{margin-top:14px;font-size:18px;font-weight:300;line-height:1.6;max-width:46ch}
+#reach{display:grid;gap:4px;justify-items:start;font-weight:300}
+#reach a{color:#fff;text-decoration:none;font-size:18px;min-height:44px;display:flex;align-items:center}
+#reach a:first-child{font-size:clamp(34px,3.6vw,50px);font-weight:700;line-height:1.2}
+#foot{grid-column:1/-1;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px 32px;margin-top:16px;padding-top:20px;border-top:1px solid #ffffff2e}
+#foot p{font-size:14px;font-weight:300;opacity:.75}
+#foot button{display:flex;align-items:center;gap:10px;min-height:44px;font-size:20px;font-weight:500}
+#foot svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transition:transform .2s}
+@media(max-width:800px){#tech dl,#core,#side,#end .in{grid-template-columns:minmax(0,1fr)}#wide{height:auto;aspect-ratio:4/3}#side .shot{order:1}}
+@media(max-width:480px){#tech dl div{grid-template-columns:7em minmax(0,1fr);gap:12px}#core ul{gap:22px 18px}}
+@media(max-aspect-ratio:1/1){#cover{height:56vh;height:56svh}}
+/* ---- one picture, large */
+#big{position:fixed;inset:0;width:100%;height:100%;background:#0a1b36f5;color:#fff}
+#big[open]{display:grid;grid-template-rows:minmax(0,1fr) auto}
+#hold{overflow:auto;display:grid;place-items:center;padding:calc(66px + var(--t)) 16px 8px;touch-action:pan-x pan-y pinch-zoom}
+#hold img{display:block;max-width:100%;max-height:100%;margin:auto;cursor:zoom-in}
+#hold.zoom{display:block}#hold.zoom img{max-width:none;max-height:none;cursor:zoom-out}
+#big .shut{position:absolute;top:calc(14px + var(--t));left:calc(14px + var(--l));background:#ffffff24}
+#under{display:flex;align-items:center;justify-content:center;gap:18px;padding:8px 16px calc(16px + var(--b))}
+#under p{margin:0;min-width:min(300px,50vw);text-align:center;font-size:16px}
+#under .shut{position:static;flex:none}#under svg{fill:none;stroke-linejoin:round}
+[hidden]{display:none!important}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@media(hover:hover){#stops button:hover i svg{transform:translateX(-3px)}.arrow:hover{background:var(--blue)}.shut:hover{background:var(--blue)}#reach a:hover{text-decoration:underline;text-underline-offset:5px;text-decoration-thickness:1px}#foot button:hover svg{transform:translateX(-4px)}#stops button:hover{opacity:1}#note button:hover{text-decoration:underline;text-underline-offset:5px;text-decoration-thickness:1px}#tech .floors:hover svg{transform:translateX(-3px)}}
+/* narrower than the picture: show all of it, bar underneath, so no sign on a building is cut */
+@media(max-aspect-ratio:17/10){
+ #tour{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px}
+ #view{position:relative;inset:auto;flex:none;aspect-ratio:16/9;width:min(100%,calc((100vh - 100px)*16/9));width:min(100%,calc((100dvh - 100px)*16/9))}
+ #shade{background:linear-gradient(#0a1b3699,#0a1b3600 20%)}
+ nav{position:static;width:calc(100% - 32px);flex:none}
+ #note{left:20px;bottom:16px}#note[data-at="5"]{right:20px}
+}
+@media(max-aspect-ratio:1/1){
+ #shade{display:none}
+ #view{margin-top:40px}
+ #logo{top:auto;bottom:calc(100% + 36px);left:50%;width:min(56vw,280px);transform:translateX(-50%)}
+ .arrow{top:calc(100% + 24px);margin:0;width:60px;height:60px;background:var(--blue)}
+ #prev{right:calc(50% - 72px)}#next{left:calc(50% - 72px)}
+ .arrow:disabled{opacity:.3}
+ nav{margin-top:92px}
+ #stops button{font-size:clamp(13px,3.6vw,20px)}
+ #note,#note[data-at]{position:fixed;display:block;right:16px;left:16px;bottom:calc(16px + var(--b));width:auto;max-width:560px;margin-inline:auto;padding:18px 22px 6px}
+ #note h2{font-size:22px}#note p{margin-top:6px}#note div{margin-top:6px}
+}
+@media(max-height:480px) and (min-aspect-ratio:17/10){#logo{top:calc(12px + var(--t));width:140px}nav{bottom:calc(6px + var(--b))}.arrow{width:48px;height:48px;margin-top:-24px}#stops button{font-size:15px;min-height:44px}}
+/* a low wide window (a phone on its side) has no road left above the bar: the words go up, over the hills */
+@media(max-height:680px) and (min-aspect-ratio:17/10){
+ #note{display:block;top:calc(84px + var(--t));bottom:auto;max-width:min(352px,calc(45.7vw - 44px - var(--l)));padding:7px 14px 0}#note[data-at="5"]{top:calc(20px + var(--t));max-width:352px}
+ #note h2{font-size:16px}#note p{margin:0;font-size:14px;line-height:1.35}#note button{min-height:44px;margin:-3px 0 -2px;font-size:15px}
+}
+@media(max-height:480px) and (min-aspect-ratio:17/10){#note{top:calc(52px + var(--t))}#note[data-at="5"]{top:calc(12px + var(--t))}}
+@media(max-width:960px) and (max-aspect-ratio:17/10) and (min-aspect-ratio:1/1){#note{bottom:4px}}
+@media(prefers-reduced-motion:reduce){#page[open],#cover img{animation:none}#page{transition:none}#mark{transition:none}.arrow{transition:none}#note,#note.on{transform:none;transition-property:opacity,visibility}#note.wait::before{animation:none}}
+</style>
+</head>
+<body>
+<main id="tour" tabindex="-1" aria-label="סיור וידאו בין נכסי TARGET">
+ <div id="view">
+ <div id="stage"><img id="poster" src="hd/still_1.jpg" alt=""></div>
+ <div id="plus" aria-hidden="true"></div>
+ <div id="halo" aria-hidden="true"></div>
+ <div id="shade"></div>
+ <p id="hint" aria-hidden="true"></p>
+ <img id="logo" src="logo.png" width="606" height="134" alt="אינג׳ בר־יהודה, ייזום ופיתוח נדל״ן מסחרי">
+ <button id="floors" hidden></button>
+ <section id="note" aria-label="התוספת המתוכננת"><h2 id="note-what"></h2><p id="note-text"></p><div><button id="note-page">לדף הנכס</button><button id="back">בלי התוספת</button></div></section>
+ <button id="prev" class="arrow" aria-label="לנכס הקודם"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+ <button id="next" class="arrow" aria-label="לנכס הבא"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+ </div>
+ <nav aria-label="דילוג בין הנכסים"><ol id="stops"></ol></nav>
+ <button id="play" hidden><span>להפעלת הסיור</span></button>
+ <p class="sr" id="say" aria-live="polite"></p>
+</main>
+<dialog id="page" aria-labelledby="page-name">
+ <div class="bar"><button class="shut" id="page-shut" aria-label="סגירת דף המידע"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+ <div id="sheet"></div>
+</dialog>
+<dialog id="big" aria-label="תמונה מוגדלת">
+ <div id="hold"><img id="big-img" alt=""></div>
+ <div id="under"><button class="shut" id="big-prev" aria-label="לתמונה הקודמת"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button><p id="big-say" aria-live="polite"></p><button class="shut" id="big-next" aria-label="לתמונה הבאה"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button></div>
+ <button class="shut" id="big-shut" aria-label="סגירת התמונה"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+</dialog>
+<script>
+{
+/* loop_N: one endless clip per property. go_A_B: a flight whose last second (TAIL) is already the still view of B, so loop_B carries on from it.
+   To feel immediate: the likely next flights wait decoded; a press acts on touch-down; it may leave during the tail; in mid-flight it speeds the flight up;
+   and when the network has not delivered a flight yet, the target's picture comes up instead of a wait. */
+const NAMES=['TARGET 1','TARGET 2','TARGET 3','TARGET 4','TARGET 5'], N=NAMES.length, TAIL=1, FADE=110, PATIENCE=300, HURRY=2.5;
+const $=id=>document.getElementById(id), stage=$('stage'), still=matchMedia('(prefers-reduced-motion:reduce)'), net=navigator.connection;
+const loopName=i=>`loop_${i+1}.mp4`, goName=(a,b)=>`go_${a+1}_${b+1}.mp4`, stillName=i=>`still_${i+1}.jpg`, plusName=i=>`plus_${i+1}.mp4`;
+let set=net&&(net.saveData||/2g|3g/.test(net.effectiveType))?'sd':'hd';
+let at=0, goal=0, running=false, front=null, turn=0, blockedNow=false;
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+const within=(p,ms)=>Promise.race([p,wait(ms).then(()=>{throw new Error('slow')})]);
+
+$('stops').innerHTML=NAMES.map((n,i)=>`<li><button id="stop-${i+1}"><span>${n}</span><i aria-hidden="true">על הנכס<svg viewBox="0 0 12 12"><path d="M8 2L4 6l4 4"/></svg></i></button></li>`).join('')+'<li id="mark" role="presentation"></li>';
+const stops=[...document.querySelectorAll('#stops button')];
+
+/* ---- files: fetched whole, kept as blobs */
+const files={}, have=new Set(), loading=new Map(), SLOW=1.5e6;                             /* bytes a second under which the 720p files are used */
+function file(name,urgent){
+ if(urgent&&loading.has(name))loading.get(name).urgent=true;
+ return files[name]??=(async()=>{
+  const url=set+'/'+name;
+  if(location.protocol==='file:')return url;
+  const c=new AbortController();c.urgent=!!urgent;loading.set(name,c);
+  const t=performance.now(),r=await fetch(url,{priority:urgent?'high':'low',signal:c.signal});
+  if(!r.ok)throw new Error(name);
+  const b=await r.blob(),s=(performance.now()-t)/1000;
+  if(urgent&&b.size>1e6&&b.size/s<SLOW*.6)set='sd';                     /* slow line: lighter files from here on */
+  have.add(name);
+  return URL.createObjectURL(b.type.startsWith('video')?b:new Blob([b],{type:'video/mp4'}));
+ })().catch(e=>{delete files[name];throw e}).finally(()=>loading.delete(name));
+}
+function clearLine(...names){                                           /* what was pressed gets the whole line */
+ if(names.some(n=>!files[n]||loading.has(n)))for(const[n,c]of loading)if(!names.includes(n))c.abort();
+}
+let warmRun=0;
+async function warm(){                                                  /* what may be pressed next, nearest first, two at a time */
+ const run=++warmRun,q=[];
+ for(const d of[1,-1])if(NAMES[at+d]){if(!still.matches)q.push(goName(at,at+d));q.push(loopName(at+d))}
+ if(!still.matches)for(let j=0;j<N;j++)if(j!==at)q.push(goName(at,j));
+ for(let j=0;j<N;j++)q.push(loopName(j));
+ const list=[...new Set(q)],work=async()=>{while(list.length&&run===warmRun)await file(list.shift()).catch(()=>{})};
+ await Promise.all([work(),work()]);
+}
+const pictures={};
+function picture(i){return pictures[i]??=(()=>{const m=new Image();m.alt='';m.src=set+'/'+stillName(i);m.onerror=()=>{delete pictures[i]};return m})()}
+
+/* ---- slots: videos that wait, decoded, at their first frame */
+const slots=new Map(), pool=[];
+function newVideo(){const v=document.createElement('video');v.muted=v.defaultMuted=v.playsInline=true;v.setAttribute('muted','');v.setAttribute('playsinline','');v.preload='auto';v.disableRemotePlayback=true;v.tabIndex=-1;v.setAttribute('aria-hidden','true');return v}
+function slot(name,urgent){
+ let s=slots.get(name);if(s){if(urgent)file(name,true).catch(()=>{});return s.ready}
+ s={v:null};slots.set(name,s);
+ s.ready=(async()=>{
+  const url=await file(name,urgent);
+  if(slots.get(name)!==s)throw new Error('dropped');
+  const v=s.v=pool.pop()??newVideo();v.dataset.clip=name;v.loop=!name.startsWith('go');v.playbackRate=1;v.style.transition='none';v.style.opacity=0;
+  const home=name.startsWith('plus')?$('plus'):stage;if(v.parentNode!==home)home.append(v);
+  await new Promise((ok,no)=>{
+   const end=f=>{clearTimeout(nudge);v.removeEventListener('canplay',good);v.removeEventListener('error',bad);f()},good=()=>end(ok),bad=()=>end(()=>no(new Error('media')));
+   const nudge=setTimeout(()=>{                                           /* phones that decode only once asked to play; from here only this path may finish */
+    if(v.readyState>=3)return good();
+    v.removeEventListener('canplay',good);
+    v.play().then(()=>{if(slots.get(name)!==s)return end(()=>no(new Error('dropped')));v.pause();v.currentTime=0;good()},e=>end(()=>no(e)));
+   },150);
+   v.addEventListener('canplay',good);v.addEventListener('error',bad);v.src=url;v.load();
+  });
+  return v;
+ })();
+ s.ready.catch(()=>{if(slots.get(name)===s)drop(name)});
+ return s.ready;
+}
+function drop(name){
+ const s=slots.get(name);if(!s)return;slots.delete(name);const v=s.v;
+ if(v){v.pause();v.style.transition='none';v.style.opacity=0;v.removeAttribute('src');v.load();pool.push(v)}
+}
+function keep(names){for(const n of[...slots.keys()])if(!names.includes(n)&&slots.get(n).v!==front&&!slots.get(n).leaving)drop(n)}
+
+/* ---- the picture on show. A new layer goes under the old one, starts, and the old one is taken away */
+let depth=0;
+const under=el=>{el.style.zIndex=--depth;el.style.transition='none';el.style.opacity=1};
+const tick=()=>Promise.race([new Promise(requestAnimationFrame),wait(60)]);
+const shown=v=>new Promise(r=>{                                          /* a frame has really been drawn */
+ const t=performance.now();v.requestVideoFrameCallback?.(()=>r());
+ (async()=>{const far=v.requestVideoFrameCallback?.12:0;while(!(v.currentTime>far)&&performance.now()-t<1500)await tick();r()})();
+});
+function leave(el,ms){
+ if(!el)return;
+ const s=el.dataset.clip&&slots.get(el.dataset.clip);if(s)s.leaving=true;
+ el.style.transition=ms?`opacity ${ms}ms linear`:'none';el.style.opacity=0;
+ setTimeout(()=>{if(s){if(slots.get(el.dataset.clip)===s&&el!==front)drop(el.dataset.clip)}else el.remove()},ms+30);
+}
+let showing=0;
+function swap(el,ms){
+ const old=front;front=el;$('poster').hidden=true;
+ for(const x of stage.children)if(x!==el&&x!==old&&x.id!=='poster'&&x.style.opacity==='1'){x.style.transition='none';x.style.opacity=0;x.pause?.()}
+ if(!old||old===el)return;
+ if(ms||still.matches)return leave(old,ms);
+ const s=slots.get(old.dataset.clip);if(s)s.leaving=true;                 /* a straight cut: the old one waits underneath, or a frame without any picture can slip through */
+ old.style.zIndex=--depth;setTimeout(()=>{if(old!==front)leave(old,0)},150);
+}
+async function show(v,ms){                                               /* only the newest call may change what is on show */
+ const id=++showing;under(v);const s=shown(v);await v.play();await s;
+ if(id===showing){blockedNow=false;$('play').hidden=true;swap(v,ms)}else if(v!==front){v.pause();v.style.opacity=0}
+}
+async function showPicture(i){
+ const id=++showing;await Promise.race([picture(i).decode().catch(()=>{}),wait(4000)]);
+ if(id!==showing)return;
+ const m=picture(i).cloneNode();under(m);stage.append(m);await Promise.race([m.decode().catch(()=>{}),wait(300)]);swap(m,180);
+}
+
+/* ---- travel */
+async function leg(a,b){
+ clearLine(goName(a,b),loopName(b));
+ const flight=still.matches?null:slot(goName(a,b),true);flight?.catch(()=>{});slot(loopName(b),true).catch(()=>{});
+ let fly=null;
+ if(flight)try{fly=await within(flight,have.has(goName(a,b))?900:PATIENCE)}catch{}
+ if(!fly){clearLine(loopName(b));if(goal===b)mark(.35);await gone;await showPicture(b);at=b;return}
+ const land=fly.duration-TAIL;if(goal===b)mark(land);
+ await gone;await show(fly,FADE);
+ const t0=performance.now();
+ while(fly.currentTime<land&&!fly.ended&&(document.hidden||performance.now()-t0<land*1000+2500)){
+  const r=goal===b?1:HURRY;if(fly.playbackRate!==r)fly.playbackRate=r;
+  await tick();
+ }
+ fly.playbackRate=1;at=b;
+}
+async function travel(){
+ conceal(110);if(running)return;running=true;turn++;warmRun++;place();light();
+ while(at!==goal){
+  try{await leg(at,goal)}
+  catch(e){if(e?.name==='NotAllowedError'){at=goal;await showPicture(at);running=false;return blocked()}const g=goal;await showPicture(g);at=g}
+ }
+ running=false;settle();
+}
+async function settle(){                                                 /* hand over to the endless loop, then get the next flights ready */
+ const my=++turn;
+ $('say').textContent=NAMES[at];place();light();
+ if(matchMedia('(any-hover:hover)').matches){for(const t in SHAPES[at+1])glow(at+1,t);if(TALL[at+1])glow(at+1,at+1,true)}
+ for(let k=0;;k++){
+  try{
+   const fly=front?.tagName==='VIDEO'?front:null, loop=slot(loopName(at),true), next=[];
+   if(!still.matches)for(const d of[1,-1])if(NAMES[at+d])next.push(goName(at,at+d));
+   keep([loopName(at),plusName(at),...next]);
+   const v=await loop;if(my!==turn)return;
+   for(const n of next)slot(n).catch(()=>{});
+   warm();
+   if(fly&&fly!==v)while(!fly.ended&&fly.currentTime<fly.duration-.02){if(fly.paused&&!document.hidden)fly.play().catch(()=>{});await tick();if(my!==turn)return}
+   if(front!==v)await show(v,fly?0:front?220:0);
+   if(my===turn)arm(my);
+   return;
+  }catch(e){if(my!==turn)return;if(e?.name==='NotAllowedError')return blocked();drop(loopName(at));await wait(Math.min(8000,700*2**k));if(my!==turn)return}
+ }
+}
+function mark(sec){$('mark').style.setProperty('--d',sec+'s');$('mark').style.transform=`translateX(${-100*goal}%)`}
+function paint(){
+ stops.forEach((b,i)=>{b.setAttribute('aria-label',i===goal?NAMES[i]+', על הנכס':NAMES[i]);i===goal?b.setAttribute('aria-current','true'):b.removeAttribute('aria-current')});
+ $('prev').disabled=goal===0;$('next').disabled=goal===N-1;
+}
+function go(i){
+ i=Math.max(0,Math.min(N-1,i));if(i===goal)return;
+ goal=i;paint();mark(.9);try{history.replaceState(null,'','#target-'+(i+1))}catch{}
+ travel();
+}
+function blocked(){conceal(0);blockedNow=true;$('play').hidden=false;light()}
+
+/* ---- halo: light round the property under the mouse. The camera is still at every stop, so each view has fixed outlines (pixels of the 1920x1080 picture)
+   and a ready picture of the light, halo/h_<view>_<property>.webp. Both come from tools/web_halo.py */
+const SHAPES=/*SHAPES*/{"1":{"1":[[224,355],[310,352],[403,357],[403,409],[484,410],[484,384],[596,385],[670,387],[680,379],[878,389],[879,391],[966,391],[967,412],[1017,412],[1018,457],[1747,468],[1733,813],[1722,815],[1708,941],[1688,942],[1510,920],[1475,918],[1311,893],[1206,873],[1180,870],[1098,852],[975,836],[885,820],[882,713],[635,801],[540,788],[324,761],[242,742],[233,560]],"2":[[-80,389],[172,389],[224,392],[233,560],[239,692],[140,676],[85,652],[-80,640]]},"2":{"2":[[186,304],[300,299],[555,294],[695,294],[696,271],[736,272],[737,292],[845,317],[939,332],[940,328],[967,333],[972,337],[970,555],[1130,557],[1540,569],[1690,659],[1700,664],[1750,690],[1750,717],[1787,730],[1783,947],[1600,930],[1085,884],[1048,880],[900,862],[735,842],[555,833],[350,815],[209,795],[205,725]],"3":[[-80,150],[24,152],[60,159],[60,192],[250,222],[554,276],[555,294],[300,299],[186,304],[205,725],[78,762],[-80,755]],"1":[[1742,337],[1810,332],[1905,335],[1905,351],[2000,346],[2000,880],[1877,804],[1787,752],[1787,730],[1750,717],[1750,690],[1732,681]]},"3":{"3":[[88,616],[330,571],[380,565],[450,559],[795,559],[1000,559],[1015,559],[1015,439],[1040,432],[1040,400],[1062,390],[1080,372],[1122,374],[1122,365],[1190,366],[1190,372],[1335,373],[1355,352],[1392,355],[1394,371],[1499,371],[1499,350],[1545,332],[1584,334],[1585,371],[1824,371],[1810,692],[1832,712],[1811,715],[1807,754],[800,753],[175,754],[91,752]],"2":[[1821,444],[2000,456],[2000,770],[1880,744],[1811,727],[1811,715],[1832,712],[1810,692]]},"4":{"4":[[167,562],[189,517],[190,509],[257,470],[255,462],[248,352],[295,344],[355,342],[362,330],[390,325],[417,314],[417,277],[495,277],[497,299],[640,297],[650,301],[899,301],[899,280],[997,279],[1007,285],[1007,300],[1050,305],[1068,327],[1068,415],[1235,410],[1305,415],[1362,398],[1362,337],[1388,335],[1487,337],[1483,430],[1500,430],[1586,445],[1585,466],[1677,488],[1677,502],[1650,815],[1632,822],[1530,835],[1415,850],[1280,867],[1115,887],[930,907],[857,915],[857,975],[707,990],[595,1005],[590,950],[488,962],[427,972],[415,975],[230,1003],[228,997],[210,970],[168,582]]},"5":{"5":[[71,431],[74,428],[225,426],[260,428],[305,429],[308,474],[620,468],[760,465],[909,462],[911,458],[980,457],[1120,463],[1240,460],[1376,457],[1377,423],[1579,424],[1570,728],[1482,742],[887,850],[840,861],[783,830],[638,857],[578,871],[426,895],[424,886],[322,902],[317,910],[296,912],[120,940],[96,944],[87,720]]}}/*SHAPES END*/;                                 /* what stands there by default */
+const TALL=/*TALL*/{"1":[[224,355],[310,352],[403,357],[403,409],[484,410],[484,384],[596,385],[670,387],[680,379],[878,389],[879,158],[1073,132],[1132,125],[1134,128],[1283,110],[1283,103],[1320,100],[1322,106],[1541,82],[1541,72],[1614,60],[1616,73],[1767,57],[1733,813],[1722,815],[1708,941],[1688,942],[1510,920],[1475,918],[1311,893],[1206,873],[1180,870],[1098,852],[975,836],[885,820],[882,713],[635,801],[540,788],[324,761],[242,742],[233,560]],"5":[[61,222],[300,237],[301,296],[780,320],[839,310],[1255,329],[1255,314],[1327,315],[1329,331],[1385,335],[1385,315],[1486,312],[1487,299],[1583,302],[1570,728],[1482,742],[887,850],[840,861],[783,830],[638,857],[578,871],[426,895],[424,886],[322,902],[317,910],[296,912],[120,940],[96,944],[87,720]]}/*TALL END*/;                                       /* TARGET 1 and 5 with the planned floors; light: h_N_N_plus.webp */
+const halo=$('halo'), glows={};let mouse=null, lit=null, look=0;
+const glow=(v,t,tall)=>glows[v+'_'+t+(tall?'_plus':'')]??=(()=>{const m=new Image();m.alt='';m.decoding='async';m.onerror=()=>{m.remove();delete glows[v+'_'+t+(tall?'_plus':'')]};m.src=`halo/h_${v}_${t}${tall?'_plus':''}.webp`;halo.append(m);return m})();
+function inside(p,x,y){let c=false;for(let i=0,j=p.length-1;i<p.length;j=i++){const[a,b]=p[i],[d,e]=p[j];if((b>y)!==(e>y)&&x<(d-a)*(y-b)/(e-b)+a)c=!c}return c}
+function frame(){const r=halo.getBoundingClientRect(),k=Math.max(r.width/1920,r.height/1080);return{r,k,x:(r.width-1920*k)*.5,y:(r.height-1080*k)*.15}}   /* where the 1920x1080 picture lies */
+function property_at(spot){                                                /* which property is there: the one in front first */
+ if(!spot||running||at!==goal||blockedNow)return null;
+ const{r,k,...o}=frame(),x=spot.x-r.left,y=spot.y-r.top;
+ if(x<0||y<0||x>r.width||y>r.height)return null;
+ const px=(x-o.x)/k,py=(y-o.y)/k,v=at+1,s=on===v?{...SHAPES[v],[v]:TALL[v]}:SHAPES[v];
+ for(const t of[v,...Object.keys(s).filter(t=>+t!==v)])if(inside(s[t],px,py))return +t;
+ return null;
+}
+function light(){
+ cancelAnimationFrame(look);
+ look=requestAnimationFrame(()=>{
+  let t=property_at(mouse);$('tour').classList.toggle('over',!!t);
+  if(t!==at+1)quiet=false;else if(quiet)t=null;                          /* just pressed: nothing may cover what is being shown, until the mouse has left */
+  if(!t&&!running&&document.activeElement===$('floors')&&$('floors').matches(':focus-visible'))t=at+1;
+  const g=t&&glow(at+1,t,on===t),own=t===at+1&&can(t);
+  if(own&&!on){hint('לחיצה מציגה את התוספת המתוכננת');heat()}else if(!hinting||running||on)hint('');
+  if(g===lit)return;halo.classList.toggle('cut',running);lit?.classList.remove('on');lit=g;g?.classList.add('on')});
+}
+$('tour').addEventListener('pointermove',e=>{mouse=e.pointerType==='touch'||e.target.closest('button,nav,#note')?null:{x:e.clientX,y:e.clientY};if(mouse||lit)light()});
+$('tour').addEventListener('pointerleave',()=>{mouse=null;light()});
+addEventListener('blur',()=>{mouse=null;light()});addEventListener('resize',light);
+
+/* ---- the planned floors of TARGET 1 and 5. plus_N is loop_N with the addition, same camera and same moment, so it only has to run in step with it.
+   rise: from the default roof up to the planned one; say: the middle of the caption (pixels of the 1920x1080 picture) */
+const PLUS={1:{rise:[500,40],say:[1310,590]},5:{rise:[525,205],say:[1160,560]}}, SOFT=120, UP=1150, DOWN=560;
+const CLIMB='cubic-bezier(.45,.05,.25,1)', layer=$('plus'), touch=matchMedia('(any-hover:none),(pointer:coarse)'), bad=new Set(), told=new Set();
+let on=0, plusTurn=0, gone=Promise.resolve(), quiet=false, last=0, hot=0, hinting=0, stepping=0;
+const can=t=>!!PLUS[t]&&!!INFO[t].plus&&!bad.has(t);
+const film=t=>{const s=slots.get(plusName(t-1));return s?.v?.readyState>=2?s.v:null};
+const base=()=>front?.dataset?.clip===loopName(at)?front:null;
+const gap=(b,v)=>{const d=b.duration||14,g=b.currentTime-v.currentTime;return g-d*Math.round(g/d)};      /* seconds the addition is behind */
+const spoilt=(t,e)=>{if(e?.name!=='AbortError'&&e?.message!=='dropped')bad.add(t);place();light()};
+async function arm(my){                                                  /* fetched only once the base loop runs and nothing else is going on; on a slow line only when pressed */
+ const t=at+1;if(!PLUS[t])return;
+ bad.delete(t);place();
+ if(touch.matches&&!told.has(t)&&!page.open){told.add(t);setTimeout(()=>{if(my===turn&&!on&&!page.open&&can(t)){hint('נגיעה בבניין מציגה את התוספת המתוכננת');hinting=setTimeout(()=>{hinting=0;hint('')},4200)}},900)}
+ if(set!=='hd')return;
+ await new Promise(r=>window.requestIdleCallback?requestIdleCallback(r,{timeout:2500}):setTimeout(r,800));
+ if(my===turn)slot(plusName(at)).catch(e=>{if(my===turn)spoilt(t,e)});
+}
+function hint(text){const h=$('hint');if(text&&h.textContent!==text)h.textContent=text;h.classList.toggle('on',!!text)}
+function place(){                                                        /* the caption, and the button for keyboard and screen readers, sit on the building */
+ const t=at+1,b=$('floors'),q=PLUS[t];b.hidden=running||!can(t);if(!q)return;
+ const{k,x,y}=frame(),p=SHAPES[t][t],X=p.map(q=>q[0]),Y=p.map(q=>q[1]),l=Math.min(...X),u=Math.min(...Y);
+ $('hint').style.cssText=`left:${x+q.say[0]*k}px;top:${y+q.say[1]*k}px`;
+ b.style.cssText=`left:${x+l*k}px;top:${y+u*k}px;width:${(Math.max(...X)-l)*k}px;height:${(Math.max(...Y)-u)*k}px`;
+ b.setAttribute('aria-label',`${NAMES[at]}, הצגת התוספת המתוכננת`);b.setAttribute('aria-pressed',String(on===t));
+}
+async function together(v,still_wanted){                                 /* start v at the very moment the loop on show has reached */
+ for(let t0=performance.now();!base()&&performance.now()-t0<4000;)await tick();
+ let b=base();if(!b){await v.play();return}
+ for(let lead=.12;lead<2;lead*=2){
+  if(!still_wanted())return;
+  if(!v.paused&&Math.abs(gap(b,v))<.03)return;
+  v.pause();v.playbackRate=1;const to=(b.currentTime+lead)%(b.duration||14);
+  await new Promise(r=>{const f=()=>{clearTimeout(c);v.removeEventListener('seeked',f);r()},c=setTimeout(f,2500);v.addEventListener('seeked',f);v.currentTime=to});
+  let g=gap(b,v);if(g>.02)continue;                                      /* the search took longer than the lead: aim further */
+  while((g=gap(b,v))<-.012&&g>-3&&!b.paused&&still_wanted()){if(g<-.03)await tick();else await wait(Math.max(0,-g*1000-8))}
+  if(!still_wanted())return;
+  await v.play();return;
+ }
+ await v.play();
+}
+function step(){                                                         /* keep the two in step while the addition runs */
+ clearInterval(stepping);let far=0,fine=false;
+ stepping=setInterval(()=>{
+  const v=slots.get(plusName(at))?.v,b=base();if(!v||(!on&&performance.now()>hot)){clearInterval(stepping);if(v&&!on)v.pause();return}
+  if(document.hidden||!b||v.readyState<2||v.seeking)return;
+  if(b.paused){if(!v.paused)v.pause();return}
+  if(v.paused){v.play().catch(()=>{});return}
+  const g=gap(b,v);
+  if(Math.abs(g)>.4){if(++far>2){far=0;v.currentTime=(b.currentTime+.05)%(b.duration||14)}return}far=0;
+  if(Math.abs(g)<.002)fine=true;else if(Math.abs(g)>.006)fine=false;v.playbackRate=fine?1:1+Math.max(-.2,Math.min(.2,g*2.5));
+ },120);
+}
+let heating=null;
+function heat(){                                                         /* the mouse is on the building: let the addition run along unseen, so a press shows it at once */
+ const t=at+1,v=film(t);hot=performance.now()+4000;
+ if(!v||on||heating||!v.paused)return;
+ const my=plusTurn;heating=together(v,()=>my===plusTurn&&at+1===t).then(()=>{if(my===plusTurn)step()}).catch(()=>{}).finally(()=>heating=null);
+}
+function rise(up,ms){                                                    /* a soft edge climbs from the present roof to the planned one; phones and reduced motion get a plain fade */
+ const s=layer.style,soft=!still.matches&&!matchMedia('(pointer:coarse)').matches&&ms>200;
+ if(!soft){s.transition=`opacity ${ms}ms linear`;if(up)bare();s.opacity=up?1:0;return}
+ const{r,k,y}=frame(),q=PLUS[at+1].rise,H=Math.round(r.height*3),pos=n=>`0 ${Math.round(y+n*k-H/2)}px`,low=pos(q[0]+SOFT),high=pos(q[1]);
+ const image=`linear-gradient(to top,#000 50%,#0000 calc(50% + ${Math.round(SOFT*k)}px))`,set=(n,v)=>{s.setProperty('-webkit-'+n,v);s.setProperty(n,v)};
+ if(!layer.dataset.soft){s.transition='none';set('mask-image',image);set('mask-size',`100% ${H}px`);set('mask-position',up?low:high);layer.dataset.soft=1;void layer.offsetWidth}
+ s.transition=up?`opacity 160ms linear,-webkit-mask-position ${ms}ms ${CLIMB},mask-position ${ms}ms ${CLIMB}`:`opacity 180ms linear ${ms-180}ms,-webkit-mask-position ${ms}ms ${CLIMB},mask-position ${ms}ms ${CLIMB}`;
+ set('mask-position',up?high:low);s.opacity=up?1:0;
+}
+function bare(){for(const n of['mask-image','mask-size','mask-position'])layer.style.removeProperty('-webkit-'+n),layer.style.removeProperty(n);delete layer.dataset.soft}
+async function reveal(t,from){                                           /* the words and the light answer at once, the floors as soon as their film is in step */
+ if(on||running||at+1!==t)return;
+ on=t;const my=++plusTurn,mine=()=>my===plusTurn,w=INFO[t].plus,n=$('note');n.dataset.at=t;
+ $('note-what').textContent=w.title;$('note-text').textContent=w.text;n.classList.add('on','wait');quiet=true;clearTimeout(hinting);hinting=0;place();light();
+ $('say').textContent=`${NAMES[t-1]} עם התוספת המתוכננת. ${w.title}, ${w.text}`;
+ try{
+  const name=plusName(t-1),v0=film(t);if(!v0&&!have.has(name)){clearLine(name);if(set==='sd')warmRun++}
+  const v=v0??await within(slot(name,true),20000);if(!mine())return;
+  await heating;await together(v,mine);if(!mine())return;
+  await within(shown(v),1600);if(!mine())return;
+  v.style.transition='none';v.style.zIndex='';v.style.opacity=1;n.classList.remove('wait');step();rise(true,still.matches?150:UP);
+  setTimeout(()=>{if(mine())bare()},UP+60);
+  if(set==='sd')warm();
+ }catch(e){
+  if(!mine())return;
+  conceal(0);spoilt(t,e);if(from!=='page')open_page(t);else $('say').textContent='ההדמיה של התוספת לא נטענה';
+ }
+}
+function conceal(ms=still.matches?150:DOWN){
+ if(!on)return;
+ const t=on,my=++plusTurn,n=$('note'),inside=n.contains(document.activeElement);on=0;
+ n.classList.remove('on','wait');rise(false,ms);hot=performance.now()+4000;place();light();
+ if(inside)$('floors').hidden?$('tour').focus({preventScroll:true}):$('floors').focus({preventScroll:true});
+ if(!running&&goal===at)$('say').textContent=`${NAMES[t-1]} בלי התוספת`;
+ gone=wait(ms+(ms?20:0)).then(()=>{if(my!==plusTurn)return;bare();if(running||at+1!==t){const v=slots.get(plusName(t-1))?.v;v?.pause()}});
+}
+function toggle(t){                                                      /* a double press counts once */
+ const now=performance.now();if(now-last<350)return;last=now;
+ if(on)conceal();else can(t)?reveal(t):open_page(t);
+}
+$('floors').addEventListener('click',()=>toggle(at+1));
+for(const n of['focus','blur'])$('floors').addEventListener(n,()=>light());
+$('back').addEventListener('click',()=>conceal());
+$('note-page').addEventListener('click',()=>open_page(on||at+1));
+addEventListener('resize',()=>{place();if(on&&layer.dataset.soft)bare()});
+
+/* ---- the property page: words and figures from data/web_info.json, pictures from tools/web_info.py */
+const INFO=/*INFO*/{"common":{"tel":"*8482","phone":"*8482","mail":"office@bar-yehuda.co.il","closing_title":"מחפשים מקום בסטריפ?","closing_text":"להשכרה, לרכישה או לשיתוף פעולה, נשמח לדבר."},"1":{"line":"משרדים, מסחר וחניון בפינת בר יהודה ופרץ","link":"https://www.bar-yehuda.co.il/?item=19&section=4","pics":[{"say":"מבט מדרך השלום לכיוון המפרץ","at":"50% 40%"},{"say":"מגרשי הפאדל על גג בניין החניון","at":"50% 60%"},{"say":"מבט מרחוב פרץ לאורך דרך השלום","at":"40% 50%"}],"year":"בבנייה","year_note":"היתר מעודכן אושר ב־2026","anchors":[],"anchors_note":"הבניין פתוח לשוכרי עוגן. עוד לא פורסמו שוכרים.","tech":[{"what":"בניין המשרדים","val":"מסחר ו־3 קומות משרדים"},{"what":"בניין החניון","val":"מסחר, חניה ו־2 קומות משרדים"},{"what":"קומת משרדים","val":"כ־1,006 מ\"ר בבניין המשרדים, כ־1,557 מ\"ר בבניין החניון"},{"what":"חניה מתוכננת","val":"153 לרכב, 40 לאופנועים, 50 לאופניים"},{"what":"גובה קומה","val":"4 מ' במשרדים, 7 מ' במסחר שבבניין המשרדים"},{"what":"מעליות","val":"4 בבניין המשרדים, 2 בבניין החניון"}],"tech_note":"שטחים עיקריים, לפי תוכנית ההיתר שאושרה באוגוסט 2026, בלי מגרשי הפאדל. גובה קומה נמדד מרצפה לרצפה.","facts":[{"title":"פאדל על הגג","text":"על גג בניין החניון מתוכננים שלושה מגרשי פאדל."},{"title":"תוכנית משנת 2005","text":"כבר אז פורסמה תוכנית לחמישה בניינים במתחם. TARGET 1 הוא הפרויקט החמישי של החברה כאן."},{"title":"ממגרש חניה לבניין","text":"ב־2019 עוד היה כאן מגרש חניה פתוח."}],"plus":{"title":"4 קומות משרדים נוספות","text":"מתוכננות מעל בניין המשרדים, העתק של הקומות הקיימות.","link":"להצגת התוספת המתוכננת"},"pics_note":"ההדמיות להמחשה בלבד, ומציגות גם את הקומות המתוכננות"},"2":{"line":"משרדים, מעבדות ושירותי ציבור","link":"https://www.bar-yehuda.co.il/%D7%A4%D7%A8%D7%95%D7%99%D7%A7%D7%98%D7%99%D7%9D/%D7%91%D7%A8%D7%98%D7%A7-2","pics":[{"say":"מבט מדרך השלום לכיוון המפרץ","at":"75% 60%"},{"say":"מבט רחב מדרך השלום","at":"70% 50%"},{"say":"מבט לאורך דרך השלום","at":"60% 40%"}],"year":"2004","year_note":"","anchors":[{"name":"HOT","what":"תקשורת"},{"name":"לאומית שירותי בריאות","what":"קופת חולים"},{"name":"המכון למיקרוביולוגיה","what":"מעבדות"},{"name":"כבאות והצלה","what":"מטה מחוז חוף"}],"anchors_note":"","tech":[{"what":"קומות","val":"7 מפלסים במגדל, ולצידו אגף נמוך"},{"what":"קומת משרדים","val":"כ־28 על 49 מ'"},{"what":"גובה קומה","val":"3.5 מ' במשרדים"},{"what":"גובה הבניין","val":"כ־26 מ'"},{"what":"מפתח פתוח","val":"כ־13.6 מ' מהחזית לשורת העמודים המרכזית"},{"what":"חניה","val":"כ־110 מקומות, רובם על גג האגף הנמוך"}],"tech_note":"מידות מקורבות, לפי תוכניות הבניין הקיים. מספר מקומות החניה נספר מהתוכנית. גובה קומה נמדד מרצפה לרצפה.","facts":[{"title":"כאן מנהלים את הכבאות של המחוז","text":"מטה מחוז חוף של כבאות והצלה יושב בבניין."},{"title":"במתחם מהימים הראשונים","text":"HOT והמכון למיקרוביולוגיה סגרו עסקאות במתחם כבר ב־2005, ושניהם יושבים בבניין היום."},{"title":"חזית חדשה בדרך","text":"מתוכנן חידוש מלא של החזיתות, ואיתו מעבר מהשם ברטק 2 לשם TARGET 2."}]},"3":{"line":"מסחר, בריאות ומשרדים בבניין אחד","link":"https://www.bar-yehuda.co.il/%D7%A4%D7%A8%D7%95%D7%99%D7%A7%D7%98%D7%99%D7%9D/%D7%91%D7%A8%D7%98%D7%A7-3","pics":[{"say":"מבט מדרך השלום לכיוון המפרץ","at":"25% 60%"},{"say":"מבט רחב לכיוון המפרץ","at":"40% 60%"},{"say":"מבט לאורך דרך בר יהודה","at":"50% 60%"}],"year":"2009","year_note":"","anchors":[{"name":"רמי לוי","what":"סופרמרקט"},{"name":"בית בלב","what":"שיקום וסיעוד, קבוצת מכבי"},{"name":"בנק לאומי","what":"בנק"},{"name":"גוד פארם","what":"רשת פארם"}],"anchors_note":"","tech":[{"what":"קומות","val":"קרקע, גלריה ו־6 קומות"},{"what":"שטח בנוי","val":"כ־28,090 מ\"ר, כולל חניה מקורה ושטחי שירות"},{"what":"מסחר בקרקע","val":"כ־5,450 מ\"ר עיקרי"},{"what":"קומת משרדים","val":"כ־1,934 מ\"ר עיקרי בקומה 5"},{"what":"גובה קומה","val":"4 מ' בקומות 2 עד 5"},{"what":"גובה הבניין","val":"31.45 מ'"},{"what":"חניה","val":"311 לרכב, 29 לאופנועים"},{"what":"מעליות","val":"5 במגדל, מהן 2 למשרדים"}],"tech_note":"שטחים קיימים, כפי שנרשמו בבקשה לשינוי היתר, בעותק מדצמבר 2024. גובה קומה נמדד מרצפה לרצפה.","facts":[{"title":"שוכרים שנשארים","text":"ב־2010 פורסם שרמי לוי ובית בלב שכרו כאן שטחים ל־12 שנה. שניהם עדיין כאן."},{"title":"חניה כפולה מהנדרש","text":"311 מקומות חניה, יותר מפי שניים מהתקן שחושב לבניין."},{"title":"ריט 1 שותפה בבניין","text":"קרן הנדל\"ן ריט 1 רכשה מחצית מהבניין ב־2010, ומחזיקה בה עד היום."},{"title":"חיפוי חדש בדרך","text":"מתוכנן חיפוי חדש לבניין כולו, בשפה אחת עם TARGET 2."}]},"4":{"line":"הבניין הראשון של החברה בסטריפ","link":"https://www.bar-yehuda.co.il/%D7%A4%D7%A8%D7%95%D7%99%D7%A7%D7%98%D7%99%D7%9D/%D7%91%D7%A8%D7%98%D7%A7-4","pics":[{"say":"מבט מדרך השלום לכיוון המפרץ","at":"55% 50%"},{"say":"מבט רחב לכיוון המפרץ","at":"50% 60%"},{"say":"מבט לאורך דרך השלום","at":"40% 60%"}],"year":"2002","year_note":"","anchors":[{"name":"בנק הפועלים","what":"סניף, משרדים ומרכז תפעול"},{"name":"ארכה","what":"חשמל ותאורה"}],"anchors_note":"","tech":[{"what":"אגף דרך השלום","val":"קרקע ו־3 קומות"},{"what":"אגף בר יהודה","val":"2 מפלסי אולמות, ומעליהם חניה"},{"what":"שטח היחידות","val":"6,384 מ\"ר"},{"what":"קומת משרדים","val":"824 מ\"ר, כולל מחסנים ושירותים"},{"what":"גובה קומה","val":"באולמות 5.8 מ' בתחתון ו־3.7 מ' בעליון"},{"what":"חניה","val":"50 מקומות מקורים, ובנוסף חניה על הגג"}],"tech_note":"לפי תשריט הרישום משנת 2009, בלי שטחים משותפים. גובה קומה נמדד מרצפה לרצפה.","facts":[{"title":"כאן התחיל הסטריפ","text":"החברה רכשה את המגרש הראשון שלה בנשר ב־1999, וזה הבניין הראשון שהקימה במתחם."},{"title":"פרויקט גדול כבר מההתחלה","text":"ב־2002 תיאר גלובס את שני הבניינים שהחברה בנתה אז בנשר, 17,000 מ\"ר יחד, כפרויקט הנדל\"ן הגדול שנבנה באזור."},{"title":"שתי כניסות, שני גבהים","text":"המגרש משופע: לאגף המשרדים נכנסים מדרך השלום, ולאולם התחתון מדרך בר יהודה, 4 מ' נמוך יותר."}]},"5":{"line":"משרדים ומסחר ליד צומת נשר","link":"https://www.bar-yehuda.co.il/%D7%A4%D7%A8%D7%95%D7%99%D7%A7%D7%98%D7%99%D7%9D/%D7%91%D7%A8%D7%98%D7%A7-5","pics":[{"say":"מבט לכיוון המפרץ","at":"50% 40%"},{"say":"קומות המשרדים מצד דרך השלום","at":"50% 30%"},{"say":"מבט לאורך דרך בר יהודה","at":"45% 60%"}],"year":"2027","year_note":"שנת השלמה. הבניין כבר מאוכלס בחלקו","anchors":[{"name":"צ'מפיון מוטורס","what":"Volkswagen, Audi, SEAT, CUPRA"},{"name":"Priority","what":"תוכנה"},{"name":"Lynk & Co","what":"אולם תצוגה לרכב"}],"anchors_note":"","tech":[{"what":"קומות","val":"4 מעל הקרקע"},{"what":"שטח עיקרי","val":"כ־1,895 מ\"ר מסחר, כ־1,668 מ\"ר משרדים"},{"what":"קומת משרדים","val":"928 מ\"ר עיקרי בקומה העליונה"},{"what":"גובה קומה","val":"4 מ' במשרדים"},{"what":"חניה","val":"79 לרכב, 18 לאופנועים, 14 לאופניים"},{"what":"מעליות","val":"4, שתיים בכל גרעין"}],"tech_note":"לפי תוכנית השינויים להיתר מינואר 2025. גובה קומה נמדד מרצפה לרצפה.","facts":[{"title":"אולם התצוגה המרכזי בצפון","text":"ב־Lynk & Co בחרו בבניין לאולם התצוגה המרכזי שלהם בצפון, בשטח של כ־450 מ\"ר."},{"title":"חניה ליד המשרד","text":"שני מפלסי חניה מעל המסחר. העליון נמצא באותה קומה עם חלק מהמשרדים."},{"title":"קומת מסחר גבוהה","text":"כ־6 מ' מרצפה לרצפה, עם חזית זכוכית לדרך בר יהודה."}],"plus":{"title":"2 קומות משרדים נוספות","text":"מתוכננות על מגדל המשרדים. החניה לא משתנה.","link":"להצגת התוספת המתוכננת"},"pics_note":"ההדמיות להמחשה בלבד, ומציגות גם את הקומות המתוכננות"}}/*END*/;
+const page=$('page'), big=$('big');let shots=[], shot=0;
+function sheet(t){
+ const d=INFO[t],w=INFO.common,name='TARGET '+t,then=t<N?t+1:1;
+ shots=d.pics.map((q,i)=>({f:`${t}_${i+1}`,say:`${name}, ${q.say}`}));
+ const pic=(n,x='')=>`<button class="shot" data-shot="${n}" ${x} aria-label="הגדלה: ${shots[n].say}"><img src="info/${t}_${n+1}.webp" alt="" style="object-position:${d.pics[n].at}"${n?' loading="lazy"':''} decoding="async"></button>`;
+ return`<header id="cover">${pic(0)}<div id="title"><h2 id="page-name" tabindex="-1">${name}</h2><p>${d.line}</p></div></header>
+ <div class="in" id="core"><section><h3>שנת בנייה</h3><strong>${d.year}</strong>${d.year_note?`<p>${d.year_note}</p>`:''}</section>
+ <section><h3>שוכרי עוגן</h3>${d.anchors.length?`<ul>${d.anchors.map(q=>`<li><bdi>${q.name}</bdi><span>${q.what}</span></li>`).join('')}</ul>`:`<p class="none">${d.anchors_note}</p>`}</section></div>
+ <section class="in" id="tech"><h3>נתונים טכניים</h3><dl>${d.tech.map(q=>`<div><dt>${q.what}</dt><dd>${q.val}</dd></div>`).join('')}</dl><p>${d.tech_note}</p>${d.plus&&!bad.has(t)?`<button class="floors" data-floors="${t}">${d.plus.link}<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M8 2L4 6l4 4"/></svg></button>`:''}</section>
+ ${pic(1,'id="wide"')}
+ <div class="in" id="side">${pic(2)}<section><h3>עובדות מעניינות</h3><ul>${d.facts.map(q=>`<li><h4>${q.title}</h4><p>${q.text}</p></li>`).join('')}</ul></section></div>
+ <footer id="end"><div class="in"><div><h3>${w.closing_title}</h3><p>${w.closing_text}</p></div>
+ <div id="reach"><a href="tel:${w.tel}"><bdi dir="ltr">${w.phone}</bdi></a><a href="mailto:${w.mail}">${w.mail}</a><a href="${d.link}" target="_blank" rel="noopener">הנכס באתר בר יהודה</a></div>
+ <div id="foot"><p>${d.pics_note||'ההדמיות להמחשה בלבד'}</p><button data-then="${then}">${NAMES[then-1]}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button></div></div></footer>`;
+}
+function open_page(t){
+ if(!INFO[t]||page.classList.contains('go'))return;
+ conceal(110);hint('');$('sheet').innerHTML=sheet(t);mouse=null;light();if(!page.open)page.showModal();page.scrollTop=0;$('page-name').focus({preventScroll:true});
+ if(t-1!==goal)go(t-1);
+}
+function shut_page(){if(!page.open||page.classList.contains('go'))return;if(still.matches)return page.close();page.classList.add('go');setTimeout(()=>{page.close();page.classList.remove('go')},220)}
+page.addEventListener('cancel',e=>{if(e.target===page){e.preventDefault();shut_page()}});
+page.addEventListener('close',()=>{$('sheet').textContent=''});
+page.addEventListener('click',e=>{
+ const b=e.target.closest('[data-shot]');if(b)return open_shot(+b.dataset.shot);
+ const f=e.target.closest('[data-floors]');if(f)return shut_page(),floors_of(+f.dataset.floors);
+ const n=e.target.closest('[data-then]');if(n)open_page(+n.dataset.then)});
+$('page-shut').addEventListener('click',shut_page);
+async function floors_of(t){                                             /* from the page: once it has closed and, if the camera is still on its way, landed */
+ const my=plusTurn;while(page.open||running)await tick();
+ if(my===plusTurn&&at+1===t){$('floors').focus({preventScroll:true});reveal(t,'page')}
+}
+function open_shot(n){
+ shot=(n+shots.length)%shots.length;const s=shots[shot],m=$('big-img');$('hold').classList.remove('zoom');m.style.width='';
+ m.removeAttribute('src');m.src=`info/${s.f}.webp`;m.alt=s.say;$('big-say').textContent=s.say;if(!big.open)big.showModal();
+}
+$('big-shut').addEventListener('click',()=>big.close());$('big-next').addEventListener('click',()=>open_shot(shot+1));$('big-prev').addEventListener('click',()=>open_shot(shot-1));
+$('hold').addEventListener('click',e=>{
+ const h=$('hold'),m=$('big-img');if(e.target!==m)return big.close();
+ const r=m.getBoundingClientRect(),fx=(e.clientX-r.left)/r.width,fy=(e.clientY-r.top)/r.height,on=h.classList.toggle('zoom');
+ m.style.width=on?Math.max(m.naturalWidth,r.width*2)+'px':'';
+ if(on){const q=m.getBoundingClientRect();h.scrollBy(q.left+fx*q.width-h.clientWidth/2,q.top+fy*q.height-h.clientHeight/2)}
+});
+let from=null;                                                           /* a press on a building, not a swipe, opens its page */
+$('view').addEventListener('pointerdown',e=>{from=e.isPrimary&&e.button===0&&!e.target.closest('button,#note')?{x:e.clientX,y:e.clientY}:null});
+$('view').addEventListener('click',e=>{if(!from||e.target.closest('button,#note')||Math.hypot(e.clientX-from.x,e.clientY-from.y)>10)return;const t=property_at({x:e.clientX,y:e.clientY});if(t)t===at+1&&PLUS[t]?toggle(t):open_page(t)});
+
+/* ---- input: act on touch-down; click stays for the keyboard and assistive tools */
+function press(el,f){
+ let touched=false;
+ el.addEventListener('pointerdown',e=>{if(e.button===0&&!el.disabled){touched=true;f()}});
+ el.addEventListener('click',e=>{const t=touched;touched=false;if(!t||e.detail===0)f()});
+ addEventListener('pointerup',e=>{if(!el.contains(e.target))touched=false});addEventListener('pointercancel',()=>touched=false);
+}
+stops.forEach((b,i)=>{let here=false;b.addEventListener('pointerdown',()=>here=goal===i);b.addEventListener('keydown',()=>here=goal===i);b.addEventListener('click',e=>{if(here||(e.detail===0&&goal===i&&at===i&&!running))open_page(i+1);here=false});press(b,()=>go(i));let t;b.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse')t=setTimeout(()=>{if(!running&&front&&i!==at&&!still.matches)slot(goName(at,i)).catch(()=>{})},80)});b.addEventListener('pointerleave',()=>clearTimeout(t))});
+press($('next'),()=>go(goal+1));press($('prev'),()=>go(goal-1));
+$('play').addEventListener('click',()=>{
+ $('play').hidden=true;blockedNow=false;
+ const live=[...slots.values()].filter(s=>s.v).length;while(pool.length+live<8)pool.push(newVideo());                   /* one tap frees every player for later flights */
+ for(const v of[...pool,...[...slots.values()].map(s=>s.v).filter(Boolean)])if(v!==front){const idle=v.paused;v.play().catch(()=>{});if(idle)v.pause()}
+ if(!running)at!==goal?travel():settle();
+});
+addEventListener('keydown',e=>{if(e.altKey||e.ctrlKey||e.metaKey)return;if(big.open){const d={ArrowLeft:1,ArrowRight:-1}[e.key];if(d){e.preventDefault();open_shot(shot+d)}return}if(page.open)return;if(e.key==='Escape'&&on){e.preventDefault();return conceal()}const d={ArrowLeft:1,ArrowRight:-1}[e.key];if(d){e.preventDefault();go(goal+d)}else if(/^[1-5]$/.test(e.key))go(e.key-1)});
+let x0=null,y0=0;                                                        /* swipe: acts as soon as the finger has clearly moved sideways */
+$('tour').addEventListener('pointerdown',e=>{x0=e.isPrimary&&!e.target.closest('button,#note')?e.clientX:null;y0=e.clientY});
+addEventListener('pointermove',e=>{if(x0===null||!e.isPrimary)return;const d=e.clientX-x0;if(Math.abs(d)>36&&Math.abs(d)>Math.abs(e.clientY-y0)*1.5){x0=null;go(goal+(d>0?1:-1))}});
+for(const n of['pointerup','pointercancel'])addEventListener(n,()=>x0=null);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!blockedNow&&front?.tagName==='VIDEO'&&front.paused&&!front.ended)front.play().catch(()=>{})});
+const fromHash=()=>{const m=/^#target-([1-5])$/.exec(location.hash);return m?m[1]-1:null};
+addEventListener('hashchange',()=>{const i=fromHash();if(i!==null)go(i)});
+
+at=goal=fromHash()??0;paint();mark(0);
+const poster=$('poster'), first=set+'/'+stillName(at);
+if(!poster.src.endsWith(first))poster.src=first;
+(async()=>{                                                              /* the first picture tells how fast the line is */
+ if(!poster.complete)await Promise.race([new Promise(r=>{poster.onload=poster.onerror=r}),wait(2500).then(()=>{if(!poster.complete)set='sd'})]);
+ const e=performance.getEntriesByName(poster.src)[0];
+ if(e?.transferSize>1e5&&e.transferSize/Math.max(1,e.responseEnd-e.responseStart)*1000<SLOW)set='sd';
+ for(let j=0;j<N;j++)picture((at+j)%N);
+ if(!running&&!front)settle();
+})();
+}
+</script>
+</body>
+</html>
